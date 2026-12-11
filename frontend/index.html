@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wiremit Transfer Service</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Wiremit</h1>
+        <p>Simple and secure money transfers</p>
+    </header>
+
+    <main>
+        <section class="transfer-card">
+            <h2>Create a Transfer</h2>
+            <p>Send money to a registered recipient.</p>
+
+            <form id="transferForm">
+                <label for="customerId">Customer ID</label>
+                <input type="number" id="customerId" min="1" required>
+
+                <label for="recipientId">Recipient ID</label>
+                <input type="number" id="recipientId" min="1" required>
+
+                <label for="amount">Amount (USD)</label>
+                <input type="number" id="amount" min="10" max="1000"
+                    step="0.01" required>
+
+                <button type="submit" id="submitButton">
+                    Create Transfer
+                </button>
+            </form>
+
+            <div id="result" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,8 +1,17 @@
 
-from sqlalchemy import Column, Integer, String, Numeric, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Numeric,
+    DateTime,
+    ForeignKey,
+    UniqueConstraint
+)
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-from app.database import Base
 
+from app.database import Base
 
 
 # Customer model
@@ -14,6 +23,8 @@ class Customer(Base):
     national_id = Column(String(30), unique=True, nullable=False)
     phone_number = Column(String(20), unique=True, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
+
+    transfers = relationship("Transfer", back_populates="customer")
 
 
 # Recipient model
@@ -32,7 +43,10 @@ class Recipient(Base):
         UniqueConstraint("customer_id", "phone_number"),
     )
 
+    transfers = relationship("Transfer", back_populates="recipient")
 
+
+# Transfer model
 class Transfer(Base):
     __tablename__ = "transfers"
 
@@ -44,3 +58,6 @@ class Transfer(Base):
     total = Column(Numeric(10, 2), nullable=False)
     status = Column(String(20), nullable=False, default="PENDING")
     created_at = Column(DateTime, server_default=func.now())
+
+    customer = relationship("Customer", back_populates="transfers")
+    recipient = relationship("Recipient", back_populates="transfers")

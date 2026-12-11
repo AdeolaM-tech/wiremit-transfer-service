@@ -1,5 +1,4 @@
 
-
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional
@@ -57,5 +56,8 @@ class TransferResponse(BaseModel):
     total: Decimal
     status: str
     created_at: Optional[datetime] = None
+
+    customer: CustomerResponse
+    recipient: RecipientResponse
 
     model_config = ConfigDict(from_attributes=True)

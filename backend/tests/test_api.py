@@ -1,4 +1,5 @@
 
+
 import pytest
 
 from fastapi.testclient import TestClient
@@ -8,7 +9,6 @@ from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.database import Base, get_db
-from app import models
 
 
 # Create a separate temporary database for testing
@@ -69,6 +69,21 @@ def create_recipient(client, customer_id, national_id, phone_number):
             "full_name": "Test Recipient",
             "national_id": national_id,
             "phone_number": phone_number
+        }
+    )
+
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+# Helper function to create a transfer
+def create_transfer(client, customer_id, recipient_id, amount=100):
+    response = client.post(
+        "/transfers/",
+        json={
+            "customer_id": customer_id,
+            "recipient_id": recipient_id,
+            "amount": amount
         }
     )
 
@@ -296,3 +311,132 @@ def test_reject_transfer_to_another_customers_recipient(client):
     )
 
     assert response.status_code == 404
+
+
+def test_get_transfer_by_id(client):
+    customer_id = create_customer(
+        client, "TEST-CUST-014", "+263771111124"
+    )
+    recipient_id = create_recipient(
+        client, customer_id, "TEST-REC-009", "+263772222230"
+    )
+    transfer_id = create_transfer(client, customer_id, recipient_id)
+
+    response = client.get(f"/transfers/{transfer_id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == transfer_id
+    assert response.json()["status"] == "PENDING"
+
+
+def test_get_nonexistent_transfer(client):
+    response = client.get("/transfers/999")
+
+    assert response.status_code == 404
+
+
+def test_cancel_pending_transfer(client):
+    customer_id = create_customer(
+        client, "TEST-CUST-015", "+263771111125"
+    )
+    recipient_id = create_recipient(
+        client, customer_id, "TEST-REC-010", "+263772222231"
+    )
+    transfer_id = create_transfer(client, customer_id, recipient_id)
+
+    response = client.patch(
+        f"/transfers/{transfer_id}/cancel"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "CANCELLED"
+
+
+def test_reject_cancelling_non_pending_transfer(client):
+    customer_id = create_customer(
+        client, "TEST-CUST-016", "+263771111126"
+    )
+    recipient_id = create_recipient(
+        client, customer_id, "TEST-REC-011", "+263772222232"
+    )
+    transfer_id = create_transfer(client, customer_id, recipient_id)
+
+    # Cancel the transfer once
+    first_response = client.patch(
+        f"/transfers/{transfer_id}/cancel"
+    )
+    assert first_response.status_code == 200
+
+    # Attempt to cancel the already cancelled transfer
+    second_response = client.patch(
+        f"/transfers/{transfer_id}/cancel"
+    )
+
+    assert second_response.status_code == 409
+
+
+def test_get_customer_transfer_history(client):
+    customer_id = create_customer(
+        client, "TEST-CUST-017", "+263771111127"
+    )
+    recipient_id = create_recipient(
+        client, customer_id, "TEST-REC-012", "+263772222233"
+    )
+
+    first_transfer = create_transfer(
+        client, customer_id, recipient_id, 100
+    )
+    second_transfer = create_transfer(
+        client, customer_id, recipient_id, 200
+    )
+
+    response = client.get(
+        f"/customers/{customer_id}/transfers"
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+    assert response.json()[0]["id"] == second_transfer
+    assert response.json()[1]["id"] == first_transfer
+
+
+def test_filter_customer_transfers_by_status(client):
+    customer_id = create_customer(
+        client, "TEST-CUST-018", "+263771111128"
+    )
+    recipient_id = create_recipient(
+        client, customer_id, "TEST-REC-013", "+263772222234"
+    )
+
+    pending_transfer = create_transfer(
+        client, customer_id, recipient_id, 100
+    )
+    cancelled_transfer = create_transfer(
+        client, customer_id, recipient_id, 200
+    )
+
+    client.patch(
+        f"/transfers/{cancelled_transfer}/cancel"
+    )
+
+    response = client.get(
+        f"/customers/{customer_id}/transfers?status=PENDING"
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == pending_transfer
+
+
+def test_customer_transfer_history_for_nonexistent_customer(client):
+    response = client.get("/customers/999/transfers")
+
+    assert response.status_code == 404
+
+
+def test_health_check(client):
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "healthy"
+    assert response.json()["database"] == "connected"
