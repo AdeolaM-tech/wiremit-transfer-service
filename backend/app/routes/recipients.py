@@ -1,4 +1,5 @@
 
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -25,8 +26,10 @@ def create_recipient(
             detail="Customer not found"
         )
 
-    # Check whether the National ID already exists
+    # Check whether this customer already has a recipient
+    # with the same National ID
     existing_national_id = db.query(models.Recipient).filter(
+        models.Recipient.customer_id == recipient.customer_id,
         models.Recipient.national_id == recipient.national_id
     ).first()
 
@@ -36,8 +39,10 @@ def create_recipient(
             detail="A recipient with this National ID already exists"
         )
 
-    # Check whether the phone number already exists
+    # Check whether this customer already has a recipient
+    # with the same phone number
     existing_phone = db.query(models.Recipient).filter(
+        models.Recipient.customer_id == recipient.customer_id,
         models.Recipient.phone_number == recipient.phone_number
     ).first()
 
@@ -47,7 +52,7 @@ def create_recipient(
             detail="A recipient with this phone number already exists"
         )
 
-    # Create the recipient
+    # Create the new recipient
     new_recipient = models.Recipient(
         customer_id=recipient.customer_id,
         full_name=recipient.full_name,

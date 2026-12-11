@@ -1,13 +1,14 @@
 
-
 from decimal import Decimal, ROUND_HALF_UP
 
 
-def calculate_fee(amount: Decimal) -> Decimal:
+def calculate_fee(amount: Decimal | float) -> Decimal:
     """
     Calculate a 3% transfer fee,
     with a minimum charge of $2.00.
     """
+
+    amount = Decimal(str(amount))
 
     fee = amount * Decimal("0.03")
 
